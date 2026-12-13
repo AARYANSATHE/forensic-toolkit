@@ -1,5 +1,37 @@
 # Forensic Toolkit
 
+[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Desktop beta](https://img.shields.io/badge/desktop-v0.2.0--beta.1-orange)](https://github.com/AARYANSATHE/forensic-toolkit/releases/tag/v0.2.0-beta.1)
+
+Open-source educational tools for forensic science students, educators and researchers. Two complementary applications, with local processing and no API keys.
+
+| Application | Access | Status |
+| --- | --- | --- |
+| Browser calculators | [Launch web toolkit](https://aaryansathe.github.io/forensic-toolkit/) | Educational web application |
+| Digital Investigation Suite | [Download beta source](https://github.com/AARYANSATHE/forensic-toolkit/releases/tag/v0.2.0-beta.1) | Desktop pre-release |
+
+## Digital Investigation Suite
+Case management, verified file ingestion, cryptographic hashes, hex viewer, block entropy, EXIF, contiguous PNG/JPEG recovery, authorized browser history, primary MBR partition inspection, audit checkpoints and offline HTML/JSON reports.
+
+### Install the tagged beta
+Requires Git, Python 3.11–3.13 and Tkinter.
+```sh
+git clone --branch v0.2.0-beta.1 https://github.com/AARYANSATHE/forensic-toolkit.git
+cd forensic-toolkit/investigation
+python -m venv .venv
+```
+Activate the virtual environment (see [installation guide](https://github.com/AARYANSATHE/forensic-toolkit/blob/v0.2.0-beta.1/investigation/BETA.md)), then:
+```sh
+python -m pip install -r requirements.txt
+python -m forensic_engine.dashboard
+```
+[Verified automated tests, benchmark and dependency audit](https://github.com/AARYANSATHE/forensic-toolkit/actions/runs/49077890538) passed on Python 3.11–3.13 on Linux. Manual cross-platform testing and independent validation remain outstanding. See [security model](https://github.com/AARYANSATHE/forensic-toolkit/blob/v0.2.0-beta.1/investigation/SECURITY.md).
+
+## Community
+[Roadmap](ROADMAP.md) · [Contribution guide](CONTRIBUTING.md) · [Report an issue](https://github.com/AARYANSATHE/forensic-toolkit/issues/new/choose)
+
+Use synthetic or explicitly authorized data only. Neither application is independently validated for evidentiary casework.
+
+## Browser toolkit
 MIT-licensed educational web application for forensic science. No runtime dependencies or API keys. All calculations and selected file processing occur in the browser.
 
 ## Modules
