@@ -19,6 +19,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: sudo apt-get update && sudo apt-get install -y xvfb xauth tk
+      - run: python -m pip install -r investigation/requirements.txt
       - run: python -c 'import tkinter'
       - run: xvfb-run -a python -m unittest discover -s tests -v
+        working-directory: investigation
+
+      - run: python -m forensic_engine.benchmark
         working-directory: investigation
