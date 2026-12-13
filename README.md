@@ -1,25 +1,25 @@
 # Forensic Toolkit
 
-An early-stage, dependency-free educational web toolkit for forensic science students and researchers.
+MIT-licensed educational web application for forensic science. No runtime dependencies or API keys. All calculations and selected file processing occur in the browser.
 
-## Features
-- TLC retention factor (Rf), with distance validation.
-- Solution dilution using C1V1 = C2V2.
-- Local SHA-256 and legacy SHA-1 file hashing (64 MiB limit).
+## Modules
+- Chemistry: TLC Rf, dilution, molarity, Beer–Lambert concentration.
+- Toxicology: mass concentration in mg/L (not toxicity interpretation).
+- Biology: approximate dsDNA UV concentration, DNA mass and dilution.
+- Statistics: likelihood ratio and two-hypothesis Bayesian posterior.
+- Digital forensics: basic browser file metadata, SHA-256, SHA-512, legacy SHA-1 and expected SHA-256 comparison; 64 MiB file limit.
 
-## Run locally
-Clone or download the repository, then run `python -m http.server 8000` in its directory and open http://localhost:8000. No external libraries or API keys are required. File contents are processed in the browser, not uploaded by the application.
+## Local use
+Run `python -m http.server 8000` in the repository and visit http://localhost:8000. Use a modern browser. HTTPS or localhost is needed for Web Crypto.
 
-## Manual verification examples
-- Rf: spot 3 cm, front 6 cm → 0.5000. Spot 7 cm, front 6 cm → error.
-- Dilution: stock 100 mg/L, target 20 mg/L, final 50 mL → 10 mL stock, dilute to 50 mL.
-- SHA-256 of an empty file: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.
-- SHA-1 of an empty file: da39a3ee5e6b4b0d3255bfef95601890afd80709.
+## Tests
+With Node.js 22+, run `node --test calculations.test.mjs` and `node --check app.mjs`. Tests cover formulas, invalid inputs and known hash vectors. Browser interaction and independent scientific validation remain outstanding.
 
-These are expected test results, not a report of executed browser tests.
+## Deploy
+In repository Settings → Pages, choose GitHub Actions as the source. The workflow in `.github/workflows/pages.yml` is intended to run tests before deployment. If workflow creation is restricted by integration permissions, a maintainer must add it or select Deploy from a branch, main, root. Verify deployment in the Actions tab. Expected URL: https://aaryansathe.github.io/forensic-toolkit/.
 
-## Limitations
-Educational prototype, not independently validated for forensic casework. Hashes do not establish chain of custody or authenticity on their own. SHA-1 is provided for legacy comparison only. Use synthetic or non-sensitive test files.
+## Scientific basis and limitations
+Rf is the ratio of spot and solvent-front migration distances. Dilution assumes conserved solute (C1V1=C2V2). Beer–Lambert assumes a linear absorbance range. The dsDNA conversion of 50 ng/µL per A260 unit is an approximation for pure dsDNA and a 1 cm equivalent path. Likelihood ratios compare evidence probabilities, not guilt; posterior probabilities require explicit prior assumptions. Hashes do not independently establish authenticity or chain of custody. Browser metadata is not authenticated. SHA-1 is legacy only. This software is not validated for forensic casework or clinical decisions.
 
 ## Contributing
-Report reproducible bugs or propose calculators with formulas, academic references, units and test cases. Do not submit confidential evidence or personal data.
+Report reproducible bugs and propose modules with references, formulas, units and tests. Use synthetic data; never submit confidential evidence or personal information. See LICENSE for MIT terms.
