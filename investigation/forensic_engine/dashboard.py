@@ -7,7 +7,7 @@ from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from .store import Store
-from . import artifacts, extended
+from . import artifacts, extended, disk, audit
 
 class Dashboard:
     def __init__(self, window, root):
@@ -45,6 +45,9 @@ class Dashboard:
         controls=ttk.Frame(advanced); controls.pack(fill="x")
         for label,fn in [("Metadata",lambda:self.artifact("metadata")),("Entropy blocks",lambda:self.artifact("blocks")),("Carve candidates",lambda:self.artifact("carve")),("SQLite schema",lambda:self.artifact("sqlite_schema")),("EXIF",lambda:self.artifact("exif")),("Timeline",lambda:self.case_output(False)),("Export report",lambda:self.case_output(True))]:
             b=ttk.Button(controls,text=label,command=fn); b.pack(side="left"); self.buttons.append(b)
+        extra=ttk.Frame(advanced); extra.pack(fill="x")
+        for label,fn in [("Recover images",self.recover),("Browser history",self.history),("Raw disk MBR",lambda:self.artifact("disk")),("Audit checkpoint",self.checkpoint)]:
+            b=ttk.Button(extra,text=label,command=fn); b.pack(side="left"); self.buttons.append(b)
         self.artout=ScrolledText(advanced,wrap="word",state="disabled"); self.artout.pack(fill="both",expand=True)
         self.blockchart=tk.Canvas(advanced,height=120,background="#eef3f7"); self.blockchart.pack(fill="x")
         self.details=ScrolledText(overview,height=16,wrap="word",state="disabled"); self.details.pack(fill="both",expand=True)
@@ -142,7 +145,7 @@ class Dashboard:
         if not eid:return
         def work(s):
             if not s.verify(eid)["match"]:raise ValueError("Evidence integrity mismatch")
-            return (extended.exif if kind=="exif" else getattr(artifacts,kind))(s.vault/eid)
+            return (extended.exif if kind=="exif" else disk.inspect_disk if kind=="disk" else getattr(artifacts,kind))(s.vault/eid)
         def done(result):
             self.write(self.artout,json.dumps(result,indent=2))
             self.blockchart.delete("all")
@@ -154,6 +157,35 @@ class Dashboard:
                     self.blockchart.create_line(x,110,x,110-row["entropy"]*12,fill="#17618a",width=max(1,width/len(rows)))
             self.status.set("Analysis complete")
         self.task(work,done)
+    def extended_task(self,fn):
+        eid=self.selected(self.items)
+        if not eid:return
+        def work(s):
+            if not s.verify(eid)["match"]:raise ValueError("Evidence integrity mismatch")
+            result=fn(s.vault/eid)
+            with s.db:s.event(s.evidence(eid)["case_id"],"extended_analysis",{"id":eid})
+            return result
+        def done(result):
+            self.write(self.artout,json.dumps(result,indent=2));self.status.set("Analysis complete")
+        self.task(work,done)
+    def recover(self):
+        if not self.selected(self.items):return
+        directory=filedialog.askdirectory()
+        if not directory:return
+        output=Path(directory).resolve()
+        if output==Path(self.root).resolve() or Path(self.root).resolve() in output.parents:
+            messagebox.showerror("Output","Choose a directory outside the case workspace.");return
+        self.extended_task(lambda p:extended.recover_images(p,output))
+    def history(self):
+        if not self.selected(self.items):return
+        if not messagebox.askyesno("Authorization","Confirm you are authorized to examine this supplied history database."):return
+        kind=simpledialog.askstring("Browser","Enter chromium or firefox")
+        if kind:self.extended_task(lambda p:extended.browser_history(p,kind.strip().lower(),authorized=True))
+    def checkpoint(self):
+        cid=self.selected(self.cases)
+        if not cid:return
+        self.write(self.artout,json.dumps(audit.chain(self.store.manifest(cid)["events"]),indent=2))
+        self.status.set("Save the head separately to detect later changes")
     def case_output(self,export):
         cid=self.selected(self.cases)
         if not cid:return
@@ -161,6 +193,9 @@ class Dashboard:
             self.write(self.artout,json.dumps(artifacts.timeline(self.store.manifest(cid)),indent=2));return
         path=filedialog.asksaveasfilename(defaultextension=".json",filetypes=[("JSON report","*.json"),("HTML report","*.html")])
         if path:
+            output=Path(path).resolve()
+            if Path(self.root).resolve() in output.parents:
+                messagebox.showerror("Output","Choose a location outside the case workspace.");return
             try:
                 with open(path,"x",encoding="utf-8") as f:
                     if path.lower().endswith(".html"):f.write(extended.html_report(self.store.manifest(cid)))
