@@ -1,0 +1,31 @@
+name: Scientific validation
+on:
+  push:
+    branches: ['develop/scientific-validation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: investigation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_validation.py -v
+      - run: sha256sum --version
+      - run: python -m forensic_engine.validation --coreutils > validation-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-results
+          path: investigation/validation-results.json
+          if-no-files-found: error
