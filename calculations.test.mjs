@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as c from './calculations.mjs';
+test('TLC boundaries',()=>{assert.equal(c.rf(3,6),.5);assert.equal(c.rf(0,6),0);assert.equal(c.rf(6,6),1);assert.throws(()=>c.rf(7,6));assert.throws(()=>c.rf(0,0))});
+test('dilution',()=>{assert.equal(c.dilution(100,20,50),10);assert.throws(()=>c.dilution(10,20,50))});
+test('molarity and Beer Lambert',()=>{assert.equal(c.molarity(58.44,58.44,1),1);assert.equal(c.beer(.5,100,1),.005);assert.throws(()=>c.beer(-1,100,1))});
+test('toxicology concentration',()=>{assert.equal(c.concentration(2,100),20);assert.throws(()=>c.concentration(-2,100))});
+test('DNA concentration and mass',()=>{assert.equal(c.dna(.2,10),100);assert.equal(c.dnaMass(100,5),500);assert.throws(()=>c.dna(NaN,1))});
+test('likelihood ratio and Bayes',()=>{assert.equal(c.lr(.8,.2),4);assert.equal(c.posterior(.5,4),.8);assert.throws(()=>c.lr(.8,0));assert.throws(()=>c.posterior(1,4))});
+test('empty file known digests',async()=>{assert.equal(await c.digest(new Uint8Array()),'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');assert.equal(await c.digest(new Uint8Array(),'SHA-1'),'da39a3ee5e6b4b0d3255bfef95601890afd80709')});
