@@ -1,0 +1,5 @@
+# Artifact analysis prototype
+
+Open the Artifacts and reports tab. Select verified evidence for metadata, block entropy, candidate carving or SQLite schema inventory. The engine verifies stored hashes before analysis; this is not an atomic snapshot against concurrent modification.
+
+Metadata supports basic PNG dimensions, PDF version and SQLite page size, not full EXIF. Entropy uses 4096-byte blocks by default and caps at 4096 blocks. Candidate carving scans the first 64 MiB for JPEG/PDF markers and returns offsets, lengths and hashes, not recovered or validated files. SQLite inventory reads schema names only using read-only immutable mode; WAL and deleted rows are not examined. See https://www.sqlite.org/uri.html for immutable mode assumptions. Timeline combines recorded workspace activity and source modification timestamps, not reconstructed user activity. JSON reports contain case records and timeline, not all transient analysis results. Export refuses overwriting existing files. Use a separate output directory and synthetic evidence. No independent validation yet.
