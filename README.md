@@ -23,3 +23,6 @@ Rf is the ratio of spot and solvent-front migration distances. Dilution assumes 
 
 ## Contributing
 Report reproducible bugs and propose modules with references, formulas, units and tests. Use synthetic data; never submit confidential evidence or personal information. See LICENSE for MIT terms.
+
+## Desktop Digital Investigation Suite (0.2.0b1 candidate)
+The separate local Python desktop application supports case inventory, verified file copies, hashes, hex and entropy views, EXIF, contiguous PNG/JPEG recovery, authorized browser history, primary MBR inspection, audit checkpoints and JSON/HTML reports. See [installation](investigation/BETA.md), [security model](investigation/SECURITY.md), [extended analysis](investigation/EXTENDED.md) and [contributing](CONTRIBUTING.md). The web application is separate. This candidate is educational, not independently validated, and not yet a tagged release.
