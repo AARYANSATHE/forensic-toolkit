@@ -17,6 +17,8 @@ class Store:
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.vault = self.root / "evidence"
         self.vault.mkdir(mode=0o700, exist_ok=True)
+        if self.vault.is_symlink() or (self.root / 'cases.sqlite').is_symlink():
+            raise ValueError('Workspace symlinks are not supported')
         self.db = sqlite3.connect(self.root / "cases.sqlite")
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
@@ -53,6 +55,7 @@ class Store:
         eid = str(uuid.uuid4())
         dest = self.vault / eid
         hashes = hashers()
+        created = False
         try:
             flags = os.O_RDONLY | getattr(os,"O_NOFOLLOW",0) | getattr(os,"O_NONBLOCK",0) | getattr(os,"O_BINARY",0)
             with os.fdopen(os.open(source,flags),"rb") as src:
@@ -60,6 +63,7 @@ class Store:
                 if not stat.S_ISREG(before.st_mode):
                     raise ValueError("Source is not a regular file")
                 with os.fdopen(os.open(dest,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,"O_BINARY",0),0o600),"wb") as dst:
+                    created = True
                     while chunk := src.read(1024*1024):
                         dst.write(chunk)
                         for h in hashes.values(): h.update(chunk)
@@ -77,7 +81,7 @@ class Store:
                 self.db.execute("INSERT INTO evidence VALUES(?,?,?,?,?)",(eid,case,source.name,now(),json.dumps(info)))
                 self.event(case,"evidence_ingested",{"id":eid,"sha256":info["hashes"]["sha256"]})
         except BaseException:
-            if dest.exists():
+            if created and dest.exists():
                 os.chmod(dest,0o600)
                 dest.unlink()
             raise
@@ -92,7 +96,9 @@ class Store:
 
     def verify(self,eid):
         record = self.evidence(eid)
-        actual = analyze(self.vault / record["id"])
+        path = self.vault / record['id']
+        if path.is_symlink() or not path.is_file(): raise ValueError('Invalid evidence copy')
+        actual = analyze(path)
         ok = actual["hashes"] == record["metadata"]["hashes"] and actual["size"] == record["metadata"]["size"]
         with self.db:
             self.event(record["case_id"],"verification",{"id":eid,"match":ok})
