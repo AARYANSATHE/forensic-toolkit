@@ -26,13 +26,15 @@ jobs:
           python-version: '3.12'
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth tk
-      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m pip install -r requirements.txt -r requirements-build.txt
       - run: python -m forensic_engine.benchmark
       - run: python -m forensic_engine.demo demo-data
       - run: python -m PyInstaller --noconfirm --clean --onedir --name ForensicToolkit launch_desktop.py
       - run: python -c "import shutil; from pathlib import Path; p=Path('dist/ForensicToolkit'); shutil.copy('../LICENSE',p); shutil.copy('USER_MANUAL.md',p); shutil.copy('BETA_TESTING.md',p); shutil.copytree('demo-data',p/'demo-data')"
+      - run: python -m pip freeze
+      - run: python package_assets.py
       - uses: actions/upload-artifact@v4
         with:
           name: ForensicToolkit-${{ matrix.os }}
-          path: investigation/dist/ForensicToolkit/
+          path: investigation/release-assets/
           if-no-files-found: error
