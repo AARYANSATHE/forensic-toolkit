@@ -7,6 +7,7 @@ from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from .store import Store
+from . import artifacts
 
 class Dashboard:
     def __init__(self, window, root):
@@ -40,6 +41,12 @@ class Dashboard:
         tabs=ttk.Notebook(right); tabs.pack(fill="both",expand=True)
         overview=ttk.Frame(tabs,padding=8); hexpane=ttk.Frame(tabs,padding=8)
         tabs.add(overview,text="Evidence overview"); tabs.add(hexpane,text="Hex viewer")
+        advanced=ttk.Frame(tabs,padding=8); tabs.add(advanced,text="Artifacts and reports")
+        controls=ttk.Frame(advanced); controls.pack(fill="x")
+        for label,fn in [("Metadata",lambda:self.artifact("metadata")),("Entropy blocks",lambda:self.artifact("blocks")),("Carve candidates",lambda:self.artifact("carve")),("SQLite schema",lambda:self.artifact("sqlite_schema")),("Timeline",lambda:self.case_output(False)),("Export report",lambda:self.case_output(True))]:
+            b=ttk.Button(controls,text=label,command=fn); b.pack(side="left"); self.buttons.append(b)
+        self.artout=ScrolledText(advanced,wrap="word",state="disabled"); self.artout.pack(fill="both",expand=True)
+        self.blockchart=tk.Canvas(advanced,height=120,background="#eef3f7"); self.blockchart.pack(fill="x")
         self.details=ScrolledText(overview,height=16,wrap="word",state="disabled"); self.details.pack(fill="both",expand=True)
         self.chart=tk.Canvas(overview,height=100,background="#eef3f7",highlightthickness=0); self.chart.pack(fill="x",pady=8)
         bar=ttk.Frame(hexpane); bar.pack(fill="x")
@@ -130,6 +137,34 @@ class Dashboard:
             rows=self.store.view(eid,int(self.offset.get(),0),256)
             self.write(self.hextext,"\n".join(f'{r["offset"]:012X}  {r["hex"]:<47}  {r["ascii"]}' for r in rows) or "End of file")
         except (ValueError,OSError,OverflowError) as e:messagebox.showerror("Hex viewer",str(e))
+    def artifact(self,kind):
+        eid=self.selected(self.items)
+        if not eid:return
+        def work(s):
+            if not s.verify(eid)["match"]:raise ValueError("Evidence integrity mismatch")
+            return getattr(artifacts,kind)(s.vault/eid)
+        def done(result):
+            self.write(self.artout,json.dumps(result,indent=2))
+            self.blockchart.delete("all")
+            rows=result.get("blocks",[])
+            if rows:
+                width=max(1,self.blockchart.winfo_width()-20)
+                for i,row in enumerate(rows):
+                    x=10+i*width/len(rows)
+                    self.blockchart.create_line(x,110,x,110-row["entropy"]*12,fill="#17618a",width=max(1,width/len(rows)))
+            self.status.set("Analysis complete")
+        self.task(work,done)
+    def case_output(self,export):
+        cid=self.selected(self.cases)
+        if not cid:return
+        if not export:
+            self.write(self.artout,json.dumps(artifacts.timeline(self.store.manifest(cid)),indent=2));return
+        path=filedialog.asksaveasfilename(defaultextension=".json",filetypes=[("JSON report","*.json")])
+        if path:
+            try:
+                with open(path,"x",encoding="utf-8") as f:json.dump(artifacts.report(self.store.manifest(cid)),f,indent=2)
+                self.status.set("Report exported")
+            except OSError as e:messagebox.showerror("Report",str(e))
     def close(self):
         if self.busy:messagebox.showinfo("Busy","Wait for the current operation to finish.");return
         self.pool.shutdown();self.store.close();self.window.destroy()
