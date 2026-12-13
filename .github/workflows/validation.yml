@@ -25,6 +25,14 @@ jobs:
       - run: python -m forensic_engine.tool_comparison > tool-comparison.json
       - run: sha256sum --version
       - run: python -m forensic_engine.validation --coreutils > validation-results.json
+      - name: Acquire official NIST original specimens
+        run: python -m forensic_engine.reference_download https://cfreds-archive.nist.gov/FileCarvingTestReport/graphic-src.zip graphic-src.zip --md5 bac7946961e8b0826aa6a7b717810f94 --sha1 26b6641fc41834acfbdd9bc5ec4a8c57033cff71 > nist-acquisition.json
+      - name: Compare archive hashes independently
+        run: |
+          printf '%s  %s\n' bac7946961e8b0826aa6a7b717810f94 graphic-src.zip | md5sum -c -
+          printf '%s  %s\n' 26b6641fc41834acfbdd9bc5ec4a8c57033cff71 graphic-src.zip | sha1sum -c -
+          sha256sum graphic-src.zip
+          python -c 'from forensic_engine.analysis import analyze; import json; print(json.dumps(analyze("graphic-src.zip"),indent=2))' > nist-archive-analysis.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -32,4 +40,6 @@ jobs:
           path: |
             investigation/validation-results.json
             investigation/tool-comparison.json
+            investigation/nist-acquisition.json
+            investigation/nist-archive-analysis.json
           if-no-files-found: error
