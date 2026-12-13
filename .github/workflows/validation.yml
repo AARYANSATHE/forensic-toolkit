@@ -21,11 +21,15 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -p test_validation.py -v
+      - run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl sleuthkit
+      - run: python -m forensic_engine.tool_comparison > tool-comparison.json
       - run: sha256sum --version
       - run: python -m forensic_engine.validation --coreutils > validation-results.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: validation-results
-          path: investigation/validation-results.json
+          path: |
+            investigation/validation-results.json
+            investigation/tool-comparison.json
           if-no-files-found: error
